@@ -63,15 +63,17 @@ Route::get('/faena-list', [FaenaController::class, 'getFaenaList']);
 Route::post('/faena-set', [FaenaController::class, 'set']);
 Route::post('/faena-unset/{faena_id}', [FaenaController::class, 'unset']);
 Route::post('/faena-get/{faena_id}', [FaenaController::class, 'getFaena']);
+Route::post('/faena-assistencia-ultima', [FaenaController::class, 'genFaenaUltima']);
 
 Route::post('/faena-turno-produccion', [FaenaController::class, 'getTurnoFaena']);
 Route::post('/faena-turno-produccion-form/{faena_id}/{turno_id}', [FaenaController::class, 'getTurnoFaenaProduccion']);
 Route::post('/faena-turno-iniciar', [FaenaController::class, 'setFaenaTurnoIniciar']);
 Route::post('/faena-turno-finalizar', [FaenaController::class, 'setFaenaTurnoFinalizar']);
-Route::post('/faena-tbl-get/{faena_id?}', [FaenaController::class, 'getParametroTabla']);
-
 
 Route::post('/produccion-temporero-send', [ProduccionController::class, 'set']);
+Route::post('/produccion-temporero-historia', [ProduccionController::class, 'getHistoria']);
+Route::post('/produccion-turno-unset', [ProduccionController::class, 'unset']);
+
 
 Route::get('/mandante-list', [MandanteController::class, 'getMandanteList']);
 Route::post('/mandante-set', [MandanteController::class, 'set']);

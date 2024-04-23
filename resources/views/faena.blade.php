@@ -26,7 +26,7 @@
                   <h4 class="card-title ">Faenas</h4>
                   <p class="card-category"> Lista de faenas activas y no activas</p>
 
-                  <button type="button" class="btn btn-primary" onclick="showFaenaNuevo(); ">
+                  <button type="button" class="btn btn-primary" onclick="showFaenaNuevo(null); ">
                     Nueva faena
                   </button>
                 

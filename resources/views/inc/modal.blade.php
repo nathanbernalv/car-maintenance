@@ -20,7 +20,7 @@
                 <div class="col-md-12">
                   <div class="form-group">
                     <label class="bmd-label-floating">Filtro</label>
-                    <input type="text" class="form-control" value="" id="modalAsistenciaTxt" name="filtro" onkeydown="getTemporeroFiltro($(this).val())" >
+                    <input type="text" class="form-control" value="" id="modalAsistenciaTxt" name="filtro" onkeydown="getTemporeroFiltro($(this).val());" onkeyup="getTemporeroFiltro($(this).val());" >
                   </div>
                 </div>
               </div>
@@ -47,6 +47,38 @@
       <div class="modal-footer">
         <div id="modalAsistenciaSugerenciaMsg"></div>
         <button type="button" class="btn btn-primary" onclick="$('#modalAsistencia').modal('hide'); clearTemporeroModalData2(); $('#modalTemporeroEdit2').modal({'backdrop':false, 'keyboard':false});">Nuevo temporero</button>
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+<div class="modal fade" id="modalProduccionHistoria" tabindex="-1" role="dialog" aria-labelledby="modalAsistencia" aria-hidden="true">
+  <div class="modal-dialog modal-lg " role="document">
+    <div class="modal-content card">
+      <div class="modal-header">
+        <h5 class="modal-title" id="exampleModalLabel">Historial producción</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+
+        <div class="card">
+          <div class="card-body" >
+
+            <table class="table">
+              <tbody id="modalProduccionHistoriaBody">
+              </tbody>
+            </table>
+
+          </div>
+        </div>
+
+      </div>
+      <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
       </div>
     </div>
@@ -263,21 +295,43 @@
                       </select>
                     </div>
                   </div>
-                  <div class="col-md-6">
-                    <div class="form-group">
-                      <label class="bmd-label-floating">Par&aacute;metros</label>
-                      <table>
-                        <tbody id="modalFaenaEditParametros">
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
                 </div>
                 <div class="row">
                   <div class="col-md-12">
                     <div class="form-group">
                       <label class="bmd-label-floating">Aclaratoria</label>
                       <input type="text" class="form-control" id="modalFaenaEditAclaratoria" name="aclaratoria">
+                    </div>
+                  </div>
+                </div>
+                <div class="row">
+                  <div class="col-md-12">
+                    <div class="form-group">
+                      <label class="bmd-label-floating">Par&aacute;metros</label>
+                      <table width="100%">
+                        <tr>
+                          <td colspan="2"><b>Comisi&oacute;n temporero</n></td>
+                        </tr>
+                        <tr>
+                          <td width="80%">Unidad de medida</td>
+                          <td><input type="text" id="modalFaenaEditComisionUnidadMedida" name="comision_unidad_medida" value="TARRO" onfocus="this.select()"></td>
+                        </tr>
+                        <tr>
+                          <td>Comisi&oacute;n</td>
+                          <td><input type="number" id="modalFaenaEditComisionValor" name="comision_valor" value="0" onfocus="this.select()" onblur="if ($.trim($(this).val()) == '') { $(this).val('0'); } else { $(this).val($.trim($(this).val())); }"></td>
+                        </tr>
+                        <tr>
+                          <td colspan="2"><b>Producci&oacute;n</b></td>
+                        </tr>
+                        <tr>
+                          <td>Unidad de medida</td>
+                          <td><input type="text" id="modalFaenaEditProduccionUnidadMedida" name="produccion_unidad_medida" value="KILO" onfocus="this.select()"></td>
+                        </tr>
+                        <tr>
+                          <td>Valor</td>
+                          <td><input type="number" id="modalFaenaEditProduccionValor" name="produccion_valor" value="0" onfocus="this.select()" onblur="if ($.trim($(this).val()) == '') { $(this).val('0'); } else { $(this).val($.trim($(this).val())); }"></td>
+                        </tr>
+                      </table>
                     </div>
                   </div>
                 </div>

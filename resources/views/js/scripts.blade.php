@@ -175,6 +175,8 @@ function setFaena(formId) {
 
   if ($.trim($('#modalFaenaEditNombre').val()) == '' ||
     $.trim($('#modalFaenaEditMandanteId').val()) == '0' ||
+    $.trim($('#modalFaenaEditComisionUnidadMedida').val()) == '' ||
+    $.trim($('#modalFaenaEditComisionValor').val()) == '0' || $.trim($('#modalFaenaEditComisionValor').val()) == '' ||
     $('#modalFaenaEditComunaId').val() == '0') {
 
       $("#modalFaenaEditMsg").html('Los datos marcados (*) son obligatorios.');
@@ -186,11 +188,19 @@ function setFaena(formId) {
   console.log("Faena Id "+$("#modalFaenaEditFaenaId").val());
   console.log($('#'+formId).serializeArray());
 
+  var faenaIn = $('#'+formId).serializeArray();
+  
+  var keys = Object.keys(faenaIn);
+  console.log(keys);
+  for(i=0; i<keys.length; i++) {
+    console.log('Key '+keys[i]);
+  }
+
   $.post(
     '{{ url('/faena-set') }}',
     {
       faena_id: parseInt($("#modalFaenaEditFaenaId").val()),
-      faena : $('#'+formId).serializeArray(),
+      faena : faenaIn,
       _token : $('input[name="_token"]').val(),
     },
     function (data) {
@@ -740,10 +750,13 @@ function getTemporeroFiltro(txt) {
     return;
   }
 
+  console.log($("#faenaId").val()+" "+$("#turnoId").val());
+
   $.post(
     "{{url('/temporero-busqueda')}}",
     {
       txt: txt,
+      turno_id: $("#turnoId").val(),
       _token: $("input[name='_token']").val(),
     },
     function (data) {
@@ -845,7 +858,6 @@ function setProduccionDesactivar(temporeroId) {
         $("#btn_produccion_desactivar_"+temporeroId).prop('disabled', true);
         $("#btn_produccion_desactivar_"+temporeroId).css('display', 'none');
 
-
         $("#produccion_tarro_"+temporeroId).prop("disabled", true);
         $("#produccion_kilo_"+temporeroId).prop("disabled", true);
 
@@ -875,6 +887,8 @@ function setProduccionActivar(temporeroId) {
   $("#btn_produccion_desactivar_"+temporeroId).prop('disabled', false);
   $("#btn_produccion_desactivar_"+temporeroId).css('display', 'block');
 
+  $("#produccion_tarro_"+temporeroId).val("0");
+  $("#produccion_kilo_"+temporeroId).val("0");
   $("#produccion_tarro_"+temporeroId).prop("disabled", false);
   $("#produccion_kilo_"+temporeroId).prop("disabled", false);
 
@@ -906,23 +920,10 @@ function showFaenaEdit(faenaId) {
 
 function showFaenaNuevo(faenaId) {
 
-  $.post(
-    "{{url('/faena-tbl-get')}}/"+faenaId,
-    {
-      _token: $("input[name='_token']").val(),
-    },
-    function (data) {
+    modalFaenaEditClear();
+    $('#modalFaenaEdit').modal({'backdrop':false, 'keyboard':false});
 
-      if (data.status == "success") {
-        modalFaenaEditClear();
-        $("#modalFaenaEditParametros").html(data.html);
-        $('#modalFaenaEdit').modal({'backdrop':false, 'keyboard':false});
-      }
-
-    }
-  );
-
-}
+  }
 
 function modalFaenaEditDetalle(faena) {
 
@@ -942,6 +943,11 @@ function modalFaenaEditDetalle(faena) {
   $("#modalFaenaEditAclaratoria").val(faena.aclaratoria).change();
   $("#modalFaemodalFaenaEditMsgnaEdit").val('').change();
 
+  $("#modalFaenaEditComisionUnidadMedida").val(faena.recoleccion_unitaria_medida).change();
+  $("#modalFaenaEditComisionValor").val(faena.recoleccion_valor_medida).change();
+  $("#modalFaenaEditProduccionUnidadMedida").val(faena.produccion_unitaria_medida).change();
+  $("#modalFaenaEditProduccionValor").val(faena.produccion_valor_medida).change();
+
   if (faena.faena_id) {
     $("#modalFaenaEditBtnEliminar").prop("disabled", false);
     $("#modalFaenaEditBtnEliminar").css("display", "block");
@@ -957,13 +963,117 @@ function modalFaenaEditClear() {
   $("#modalFaenaEditMandanteId").val('').change();
   $("#modalFaenaEditNombre").val('').change();
   $("#modalFaenaEditDescripcion").val('').change();
-  $("#modalFaenaEditRegionId").val('').change();
-  $("#modalFaenaEditComunaId").val('').change();
+  $("#modalFaenaEditRegionId").val('0').change();
+  $("#modalFaenaEditComunaId").val('0').change();
   $("#modalFaenaEditAclaratoria").val('').change();
   $("#modalFaemodalFaenaEditMsgnaEdit").val('').change();
 
+  $("#modalFaenaEditComisionUnidadMedida").val('').change();
+  $("#modalFaenaEditComisionValor").val('0').change();
+  $("#modalFaenaEditProduccionUnidadMedida").val('').change();
+  $("#modalFaenaEditProduccionValor").val('0').change();
+  
   $("#modalFaenaEditBtnEliminar").prop("disabled", true);
   $("#modalFaenaEditBtnEliminar").css("display", "none");
+
+}
+
+function genAsistenciaUltima(faenaId) {
+
+  if (faenaId == '0') {
+    showMessage('Para proceder se requiere la elección de una faena');
+  }
+
+  $.post(
+    "{{url('/faena-turno-produccion')}}",
+    {
+      faena_id : faenaId,
+      _token : $('input[name="_token"]').val(),
+    },
+    function (data) {
+
+      console.log(data);
+      var rec = JSON.parse(data);
+      if (rec.status == "success") {
+        setFaenaAsistencia(faenaId);
+      } else {
+        showMessage(rec.msg);
+      }
+
+    }
+  );
+
+}
+  
+function setFaenaAsistencia(faenaId) {
+
+  console.log('Replicando turno');  
+
+  $.post(
+    "{{url('/faena-assistencia-ultima')}}",
+    {
+      faena_id: faenaId,
+      _token: $("input[name='_token']").val(),
+    },
+    function (data) {
+
+      console.log(data);
+      if (data.status == 'success') {
+        temporeroTable.ajax.reload();
+      }
+
+    }
+  );
+
+}
+
+function showProduccionHistoria(temporeroId, faenaId) {
+
+  console.log('Recuperando historial');
+  $.post(
+    "{{url('/produccion-temporero-historia')}}",
+    {
+      temporero_id: temporeroId,
+      faena_id: faenaId,
+      _token: $('input[name="_token"]').val(),
+    },
+    function (data) {
+
+      console.log(data);
+      if (data.status == "success") {
+
+        $("#modalProduccionHistoriaBody").html(data.html);
+        $("#modalProduccionHistoria").modal(
+          {
+            backdrop: false,
+            keyboard: false
+          }
+        );
+
+      } else {
+        showMessage("Se ha producido un problema al recuperar el historial de producción.");
+      }
+
+    }
+  );
+}
+
+function unsetTurnoProduccion(turnoProduccionId) {
+
+  console.log(turnoProduccionId);
+
+  $.post(
+    "{{url('/produccion-turno-unset')}}",
+    {
+      turno_produccion_id: turnoProduccionId,
+      _token: $('input[name="_token"]').val(),
+    },
+    function (data) {
+      if (data.status) {
+        showProduccionHistoria(data.temporero_id, $("#faenaId").val());
+      }
+    }
+  );
 
 }
 

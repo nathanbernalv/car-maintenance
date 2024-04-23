@@ -32,8 +32,9 @@
                   <h4 class="card-title ">Faena</h4>
                   <select class="form-control" name="faenaId" id="faenaId" onchange="showTemporeroTurnoProduccion($(this).val());">
                     <option value="0">SELECCIÓN DE FAENA</option>
-                    @foreach($form["faena"] as $f)
-                    <option value="{{$f->faena_id}}">{{$f->mandante->nombre}} / {{$f->nombre}}</option>
+                    @foreach(\App\Models\FaenaModel::selectRaw('ge_mandante.nombre mandante_nombre, ge_faena.nombre faena_nombre , ge_faena.faena_id faena_id')->where('vigencia', '=', 1)->join('agroharvest_manager.ge_mandante', 'ge_faena.mandante_id', 'ge_mandante.mandante_id')->get() as $f)
+                    {{$f}}<br>
+                    <option value="{{$f->faena_id}}">{{$f->mandante_nombre}} / {{$f->faena_nombre}}</option>
                     @endforeach
                   </select>
                   <input type="hidden" id="turnoId" name="turnoId" value="0">
@@ -57,6 +58,9 @@
                   <p class="card-category"> N&oacute;mina de temporeros</p>
                   <button type="button" class="btn btn-primary" onclick="showAsistencia($('#faenaId').val());">
                     Agregar asistencia
+                  </button>
+                  <button type="button" class="btn btn-primary" onclick="genAsistenciaUltima($('#faenaId').val());">
+                    Replicar asistencia
                   </button>
 
                 </div>

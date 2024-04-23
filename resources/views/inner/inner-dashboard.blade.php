@@ -1,4 +1,8 @@
 <?php
+if (isset($_GET["set"])) {
+  $faena_id = decode($_GET["set"], ENV('APP_KEY'));
+}
+
 
 $dias = [
   "monday"=>"Lunes",
@@ -10,6 +14,7 @@ $dias = [
   "sunday"=>"Domingo"
 ];
 
+
 $sql="
   SELECT
     date_format(p.registro_fecha, '%d/%m/%Y') fecha,
@@ -18,21 +23,33 @@ $sql="
     f.faena_id faena_id,
     f.nombre faena,
     truncate(sum(p.produccion_unitaria)/2, 1) bins,
-    sum(p.produccion_unitaria) produccion    
+    sum(p.produccion_unitaria) produccion,
+    sum(p.produccion_kilo) kilo,
+    fp.produccion_valor_medida produccion_valor_medida,
+    fp.recoleccion_valor_medida recoleccion_valor_medida
   FROM
     agroharvest_manager.ge_turno_produccion p
   INNER JOIN
     agroharvest_manager.ge_faena_turno t
     ON
       p.faena_turno_id=t.faena_turno_id
+  LEFT JOIN
+    agroharvest_manager.ge_faena_parametro fp
+    ON
+      t.faena_id = fp.faena_id AND
+      fp.vigencia = 1
   INNER JOIN
     agroharvest_manager.ge_faena f
     ON t.faena_id=f.faena_id
+  WHERE
+    p.nulo_estado = 0
   GROUP BY
     date_format(p.registro_fecha, '%d/%m/%Y'),
     date_format(p.registro_fecha, '%Y-%m-%d'),
     f.faena_id,
-    f.nombre";
+    f.nombre,
+    fp.produccion_valor_medida,
+    fp.recoleccion_valor_medida";
 
 $produccion = DB::select($sql);
 
@@ -40,13 +57,7 @@ foreach($produccion as $k=>$p) {
 
   $fecha_txt = date('l', strtotime($p->fecha_ymd));
   $produccion[$k]->dia = $dias[strtolower($fecha_txt)];
-
-  $precio = 
-    \App\Models\ParametroValorModel::
-      where("faena_id", "=", $p->faena_id)
-      ->where("parametro_id", "=", 6)
-      ->get();
-  $produccion[$k]->precio = (count($precio))?$precio[0]->valor_num:0;
+  $produccion[$k]->precio = $p->recoleccion_valor_medida;
 
 }
 
@@ -65,7 +76,7 @@ foreach($produccion as $k=>$p) {
                   <select class="form-control" id="faenaId" name="faenaId">
                     <option value="0">SELECCI&Oacute;N DE FAENA</option>
                     @foreach(\App\Models\FaenaModel::where('vigencia', '=', 1)->get() as $f)
-                  <option value="{{$f->faena_id}}">{{$f->nombre}}</option>
+                  <option value="{{ encode($f->faena_id, ENV('APP_KEY')) }}">{{$f->nombre}}</option>
                   @endforeach
                   </select>
               </div>
@@ -83,6 +94,7 @@ foreach($produccion as $k=>$p) {
                       <th>Cant. Bins</th>
                       <th>Cant. Tarros</th>
                       <th>Producci&oacute;n</th>
+                      <th>Kilos</th>
                       <th>Transporte</th>
                       <th>Fichero</th>
                       <th>Saldo</th>
@@ -98,7 +110,8 @@ foreach($produccion as $k=>$p) {
                         <small>Precio:${{$p->precio}}</small><br>
                         ${{number_format($p->precio*$p->produccion, 0, ',', '.')}}
                       </th>
-                      <td>-</th>
+                      <td>{{number_format($p->kilo, 0, ',', '.')}}</th>
+                        <td>-</th>
                       <th>-</th>
                       <th>-</th>
                     </tr>

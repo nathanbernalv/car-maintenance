@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
 use App\Models\UsuarioModel;
 use App\Models\FaenaModel;
 use App\Models\PersonaModel;
@@ -166,13 +168,30 @@ class TemporeroController extends Controller
 
     static function searchTemporero(Request $req) {
 
-        \Log::debug($req->input('txt'));
-        $temporero = PersonaModel::whereRaw("nombres LIKE '%".$req->input('txt')."%' OR paterno LIKE '%".$req->input('txt')."%' OR materno LIKE '%".$req->input('txt')."%'")
-            ->take(10)
-            ->get();
+        \Log::debug("Turno ".$req->input('turno_id'));
+        \Log::debug("Txt ".$req->input('txt'));
+        $sql = "
+            SELECT
+                p.persona_id persona_id,
+                p.nombres nombres,
+                p.paterno paterno,
+                p.materno materno,
+                t.temporero_id temporero_id
+            FROM 
+                agroharvest_person.pe_persona p
+            LEFT JOIN 
+                agroharvest_manager.ge_temporero t ON p.persona_id = t.persona_id
+            WHERE
+                t.temporero_id IS NULL AND
+                (p.nombres LIKE '%".$req->input('txt')."%' OR
+                p.paterno LIKE '%".$req->input('txt')."%' OR
+                p.materno LIKE '%".$req->input('txt')."%')";
+
+        $temporero = DB::select($sql);
         \Log::debug($temporero);
         $html='';
         foreach($temporero as $t) {
+            \Log::debug("T ".$t->temporero_id." ".$t->nombres." ".$t->paterno);
             $html.='
                 <tr>
                     <td>'.$t->nombres.'</td>

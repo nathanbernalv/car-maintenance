@@ -5,11 +5,13 @@ use Illuminate\Http\Request;
 use App\Models\UsuarioModel;
 use App\Models\FaenaModel;
 use App\Models\FaenaTurnoModel;
+use App\Models\FaenaParametroModel;
 use App\Models\PersonaModel;
 use App\Models\ComunaModel;
 use App\Models\MandanteModel;
 use App\Models\TurnoProduccionModel;
 use App\Models\TemporeroModel;
+use App\Models\ParametroModel;
 use App\Models\ParametroValorModel;
 
 class FaenaController extends Controller
@@ -36,8 +38,19 @@ class FaenaController extends Controller
         $faena->descripcion = $faenaIn->descripcion;
         $faena->registro_fecha = now();
         $faena->usuario_id = $usuario->usuario_id;
+
         if ($faena->save()){
-            return ["status"=>"success"];
+
+            $parametro = new FaenaParametroModel();
+            $parametro->faena_id = $faena->faena_id;
+            $parametro->recoleccion_unitaria_medida = $faenaIn->comision_unidad_medida;
+            $parametro->recoleccion_valor_medida = $faenaIn->comision_valor;
+            $parametro->produccion_unitaria_medida = $faenaIn->produccion_unidad_medida;
+            $parametro->produccion_valor_medida = $faenaIn->produccion_valor;
+            $parametro->registro_fecha = date('Y-m-d H:i:s');
+            $parametro->usuario_id = $usuario->usuario_id;
+
+            return ["status"=>"success", "faena_status"=>"success", "parametros"=>$parametro->save()];
         } else {
             return ["status"=>"error", "msg"=>"Se ha producido un problema al intentar alamcenar la faena."];
         }
@@ -64,6 +77,7 @@ class FaenaController extends Controller
     static function getFaena($faena_id) {
 
         \Log::debug("Faena ".$faena_id);
+        $parametro = FaenaParametroModel::where("faena_id", "=", $faena_id)->orderBy("registro_fecha", "asc")->get()->first();
 
         $faena = 
             FaenaModel::
@@ -79,10 +93,19 @@ class FaenaController extends Controller
                     ge_faena.registro_fecha registro_fecha,
                     ge_faena.usuario_id usuario_id,
                     ge_faena.vigencia vigencia,
+
+                    ge_faena_parametro.produccion_unitaria_medida produccion_unitaria_medida,
+                    ge_faena_parametro.produccion_valor_medida produccion_valor_medida,
+                    ge_faena_parametro.recoleccion_unitaria_medida recoleccion_unitaria_medida,
+                    ge_faena_parametro.recoleccion_valor_medida recoleccion_valor_medida,
+
                     eg_comuna.region_id region_id')
+                ->leftJoin("agroharvest_manager.ge_faena_parametro", "ge_faena_parametro.faena_id", 'ge_faena.faena_id')
                 ->join("agroharvest.eg_comuna", "eg_comuna.comuna_id", 'ge_faena.comuna_id')
                 ->where("ge_faena.faena_id", "=", $faena_id)
                 ->get();
+
+        $faena->parametro = $parametro;
 
         return ["status"=>"success", "faena"=>(count($faena)?$faena[0]:[])];
 
@@ -99,18 +122,18 @@ class FaenaController extends Controller
             $comuna = ComunaModel::find($f->comuna_id);
             $mandante = MandanteModel::find($f->mandante_id);
 
-            $parametros =
-                ParametroValorModel::
-                    selectRaw('ge_parametro_valor.valor_txt txt, ge_parametro_valor.valor_num num, ge_parametro.nombre nombre')
-                    ->join('agroharvest_manager.ge_parametro', 'ge_parametro.parametro_id', 'ge_parametro_valor.parametro_id')
-                    ->where('ge_parametro_valor.faena_id', '=', $f->faena_id)
-                    ->where('ge_parametro_valor.vigencia', '=', 1)
-                    ->get();
-            $params = [];
-            foreach ($parametros  as $p ) {
-                $params[] = $p->nombre.': <b>'.($p->txt?$p->txt:$p->num).'</b>';
-            }
-            $parametro_label = '<small>'.implode('<br>', $params).'<small>';
+            $parametro =
+                FaenaParametroModel::
+                    where('faena_id', '=', $f->faena_id)
+                    ->orderBy('registro_fecha', 'desc')
+                    ->get()->first();
+            $parametro_label =
+                ($parametro)?'
+                <small class="text text-primary">
+                    Recolección <b>$'.$parametro->recoleccion_valor_medida.'/'.$parametro->recoleccion_unitaria_medida.'</b><br>
+                    Comisi&oacute;n <b>$'.$parametro->produccion_valor_medida.'/'.$parametro->produccion_unitaria_medida.'</b><br>
+                <small>':
+                '<small class="text text-warning"><i class="fa fa-warning"></i> Pendientes de configurados.</small>';
 
             $faenaObj["data"][] = 
                 [
@@ -126,6 +149,8 @@ class FaenaController extends Controller
     }
 
     static function getTurnoFaena(Request $req) {
+
+        \Log::debug("Faena id ".$req->input('faena_id'));
 
         $turno =
             FaenaTurnoModel::
@@ -150,11 +175,11 @@ class FaenaController extends Controller
         $turno->fecha = date("Y-m-d H:i:s");
         $turno->estado_id = 1; // INICIADO
         $turno->observacion = "N/A";
-        $turno->registro_fecha = date("Y-m-d");
+        $turno->registro_fecha = date("Y-m-d H:i:s");
         $turno->usuario_id = decode($_SESSION["user_session"], env('AGRO_KEY'));
 
         if ($turno->save()) {
-            return ["status"=>"success"];
+            return ["status"=>"success", "faena_turno_id"=>$turno->faena_turno_id];
         } else {
             return ["status"=>"error", "msg"=>"Se ha producido un problema al intentar abrir un nuevo turno."];
         }
@@ -237,8 +262,15 @@ class FaenaController extends Controller
                         <input type="text" id="produccion_'.$t->temporero_id.'" readonly value="$'.($produccion_tarro*400).'">
                     </td>
                     <td>
-                        <button id="btn_produccion_desactivar_'.$t->temporero_id.'" type="button" class="btn btn-success btn-sm" onclick="setProduccionDesactivar('.$t->temporero_id.')" style="display:'.(count($produccion)?'none':'block').'" '.(count($produccion)?'disabled':'').'><i class="material-icons">check</i></button>
-                        <button id="btn_produccion_activar_'.$t->temporero_id.'" type="button" class="btn btn-warning btn-sm" onclick="setProduccionActivar('.$t->temporero_id.')" style="display:'.(count($produccion)?'block':'none').'" '.(count($produccion)?'':'disabled').'><i class="material-icons">edit</i></button>
+                        <table>
+                            <tr>
+                                <td width="1%">
+                                    <button title="Agregar" id="btn_produccion_desactivar_'.$t->temporero_id.'" type="button" class="btn btn-success btn-sm" onclick="setProduccionDesactivar('.$t->temporero_id.')" style="display:'.(count($produccion)?'none':'block').'" '.(count($produccion)?'disabled':'').'><i class="material-icons">add</i></button>
+                                    <button title="Confirmar" id="btn_produccion_activar_'.$t->temporero_id.'" type="button" class="btn btn-warning btn-sm" onclick="setProduccionActivar('.$t->temporero_id.')" style="display:'.(count($produccion)?'block':'none').'" '.(count($produccion)?'':'disabled').'><i class="material-icons">shopping_basket</i></button>
+                                </td>
+                                <td width="1%"><button title="Entregas" id="btn_produccion_historia_'.$t->temporero_id.'" type="button" class="btn btn-info btn-sm" onclick="showProduccionHistoria('.$t->temporero_id.', $(\'#faenaId\').val());" ><i class="material-icons">event</i></button></td>
+                            </tr>
+                        </table>
                         <input type="hidden" id="produccion_'.$t->temporero_id.'_id" name="produccion_'.$t->temporero_id.'_id" value="">
                     </td>
                 </tr>';
@@ -253,38 +285,65 @@ class FaenaController extends Controller
 
     }
 
-    static function getParametroTabla($faena_id = null) {
-        $v = [];
+    static function genFaenaUltima(Request $req) {
 
-        if ($faena_id) {
-
-            $valor =
-                ParametroValorModel::join("agroharvest_manager.ge_parametro", "ge_parametro_valor.ge_parametro_id", "ge_parametro.ge_parametro_id")
-                    ->where('faena_id', '=', $faena_id)
-                    ->where('vigencia', '=', 1)
-                    ->get();
-            foreach($valor as $v) {
-                $v[$v->parametro_id] = [ "num"=>$v->valor_num, "txt"=>$v->valor_num ];
-            }
-
+        $faena_id = $req->input("faena_id");
+        \Log::debug("Faena destino ".$faena_id);
+        $faena = FaenaModel::find($faena_id);
+        if (!$faena_id || !$faena) {
+            return ["status"=>"error", "msg"=>"Invocación inconsistente."];
         }
 
-        $html='';
+        $faena_turnos = FaenaTurnoModel::where("faena_id", "=", $faena_id)->orderBy("registro_fecha", "desc")->get();
 
-        $parametro = ParametroModel::where("vigencia", "=", 1)->get();
+        \Log::debug("Faena_id ".$faena_id);
+        \Log::debug("Faenas ".count($faena_turnos));
+        \Log::debug($faena_turnos);
 
-        foreach($parametro as $p) {
-
-            $html.='
-                <tr>
-                    <td width="70%">'.$p->nombre.'</td>
-                    <td>
-                        <input type="number" value="'.$v[$p->parametro_id].'" class="form-control" id="param_'.$faena_id.'_'.$p->parametro_id.'">
-                    </td>
-                </tr>';
+        \Log::debug("Turnos ".count($faena_turnos));
+        if (count($faena_turnos)<2) {
+            return ["status"=>"error", "msg"=>"La faena seleccionada solo cuenta con el turno actual."];
         }
 
-        return ["status"=>"success", "html"=>$html];
+        $temporero = [];
+        $faena_count = 1;
+        \Log::debug("Revisando temporeros");
+        while(!count($temporero) && $faena_count < count($faena_turnos)) {
+            $temporero = TemporeroModel::where("faena_turno_id", "=", $faena_turnos[$faena_count++]->faena_turno_id)->get();
+            \Log::debug("Cantidad de temporerores ".count($temporero));
+        }
+
+        \Log::debug("Cantidad de temporerores ".count($temporero));
+        if (!count($temporero)) {
+            return ["status"=>"error", "msg"=>"No fué posible recuperar asistencia anterior."];
+        }
+
+        \Log::debug("Replicando Temporeros [".$faena_turnos[0]->faena_turno_id."] ".count($temporero));
+
+        foreach($temporero as $t) {
+
+            \Log::debug("Replicando temporero ".$t->temporero_id);
+
+            $temporero_tmp = new TemporeroModel();
+            $temporero_tmp->faena_id = $faena_id;
+            $temporero_tmp->faena_turno_id = $faena_turnos[0]->faena_turno_id;
+            $temporero_tmp->persona_id = $t->persona_id;
+            $temporero_tmp->registro_fecha = date("Y-m-d H:i:s");
+            $temporero_tmp->usuario_id = decode($_SESSION["user_session"], env('AGRO_KEY'));
+            $temporero_tmp->vigencia = 1;
+            $temporero_tmp->save();
+
+            \Log::debug("Nuevo temporero ".$temporero_tmp->temporero_id);
+
+        }
+        
+        $temporero_new = TemporeroModel::where("faena_turno_id", "=", $faena_turnos[0]->faena_turno_id)->get();
+
+        if (count($temporero_new) == count($temporero)) {
+            return ["status"=>"success"];
+        } else {
+            return ["status"=>"error", "msg"=>"Se ha producido un error al intentar replicar asistencia anterior."];
+        }
 
     }
 
