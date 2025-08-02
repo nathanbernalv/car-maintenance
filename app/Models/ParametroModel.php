@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ParametroModel extends Model
 {
     use HasFactory;
-    protected $table = 'agroharvest_manager.ge_parametro';
+    protected $table = 'carmaint_manager.ge_parametro';
     protected $primaryKey = 'parametro_id';
 
     const CREATED_AT = 'registro_fecha';

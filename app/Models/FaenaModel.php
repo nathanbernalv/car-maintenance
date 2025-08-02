@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class FaenaModel extends Model
 {
     use HasFactory;
-    protected $table = 'agroharvest_manager.ge_faena';
+    protected $table = 'carmaint_manager.ge_faena';
     protected $primaryKey = 'faena_id';
 
     const CREATED_AT = 'registro_fecha';

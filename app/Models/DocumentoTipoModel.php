@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class DocumentoTipoModel extends Model
 {
     use HasFactory;
-    protected $table = 'agroharvest_person.pe_documento_tipo';
+    protected $table = 'carmaint_person.pe_documento_tipo';
     protected $primaryKey = 'documento_tipo_id';
 
     const CREATED_AT = 'registro_fecha';

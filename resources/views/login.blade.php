@@ -10,10 +10,10 @@
 
         <div class="container-fluid">
           <div class="row">
-            <div class="col-md-8">
+            <div class="col-md-6">
               <div class="card">
                 <div class="card-header card-header-primary">
-                  <h4 class="card-title">AgroHarvest</h4>
+                  <h4 class="card-title">Car Maitenance</h4>
                   <p class="card-category">Acceso</p>
                 </div>
                 <div class="card-body">
@@ -32,13 +32,10 @@
                           <input type="password" class="form-control" name="pass">
                         </div>
                       </div>
-                      @if (isset($msg))
+                      @if (isset($msg) && $msg)
                       <div class="col-md-12" id="msg">
                         <h3 class="text text-danger">{{ $msg }}</h3>
                       </div>
-                      <script>
-                        $("#msg").delay(3000).fadeOut('slow');
-                      </script>
                       @endif
 
                     </div>

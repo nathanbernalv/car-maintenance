@@ -10,7 +10,7 @@ use App\Models\Person;
 class PersonaModel extends Model
 {
     use HasFactory;
-    protected $table = 'agroharvest_person.pe_persona';
+    protected $table = 'carmaint_person.pe_persona';
     protected $primaryKey = 'persona_id';
 
     const CREATED_AT = 'fecha_registro';

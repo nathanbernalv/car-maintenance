@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class RegionModel extends Model
 {
     use HasFactory;
-    protected $table = 'agroharvest.eg_region';
+    protected $table = 'carmaint.eg_region';
     protected $primaryKey = 'region_id';
 
     const CREATED_AT = 'registro_fecha';

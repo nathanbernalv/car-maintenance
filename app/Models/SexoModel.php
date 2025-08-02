@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class SexoModel extends Model
 {
     use HasFactory;
-    protected $table = 'agroharvest_person.pe_sexo';
+    protected $table = 'carmaint_person.pe_sexo';
     protected $primaryKey = 'sexo_id';
 
     const CREATED_AT = 'registro_fecha';

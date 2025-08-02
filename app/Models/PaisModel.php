@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class PaisModel extends Model
 {
     use HasFactory;
-    protected $table = 'agroharvest.eg_pais';
+    protected $table = 'carmaint.eg_pais';
     protected $primaryKey = 'pais_id';
 
     const CREATED_AT = 'registro_fecha';

@@ -178,9 +178,9 @@ class TemporeroController extends Controller
                 p.materno materno,
                 t.temporero_id temporero_id
             FROM 
-                agroharvest_person.pe_persona p
+                carmaint_person.pe_persona p
             LEFT JOIN 
-                agroharvest_manager.ge_temporero t ON p.persona_id = t.persona_id
+                carmaint_manager.ge_temporero t ON p.persona_id = t.persona_id
             WHERE
                 t.temporero_id IS NULL AND
                 (p.nombres LIKE '%".$req->input('txt')."%' OR

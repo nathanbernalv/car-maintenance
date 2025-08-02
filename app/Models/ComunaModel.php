@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ComunaModel extends Model
 {
     use HasFactory;
-    protected $table = 'agroharvest.eg_comuna';
+    protected $table = 'carmaint.eg_comuna';
     protected $primaryKey = 'comuna_id';
 
     const CREATED_AT = 'registro_fecha';

@@ -1,11 +1,16 @@
 <?php
 
 namespace App\Http\Controllers;
+
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\Request;
+
 use App\Models\UsuarioModel;
 use App\Models\FaenaModel;
 use App\Models\FaenaTurnoModel;
 use App\Models\FaenaParametroModel;
+use App\Models\FaenaSupervisorModel;
+use App\Models\FaenaGastoModel;
 use App\Models\PersonaModel;
 use App\Models\ComunaModel;
 use App\Models\MandanteModel;
@@ -100,14 +105,55 @@ class FaenaController extends Controller
                     ge_faena_parametro.recoleccion_valor_medida recoleccion_valor_medida,
 
                     eg_comuna.region_id region_id')
-                ->leftJoin("agroharvest_manager.ge_faena_parametro", "ge_faena_parametro.faena_id", 'ge_faena.faena_id')
-                ->join("agroharvest.eg_comuna", "eg_comuna.comuna_id", 'ge_faena.comuna_id')
+                ->leftJoin("carmaint_manager.ge_faena_parametro", "ge_faena_parametro.faena_id", 'ge_faena.faena_id')
+                ->join("carmaint.eg_comuna", "eg_comuna.comuna_id", 'ge_faena.comuna_id')
                 ->where("ge_faena.faena_id", "=", $faena_id)
                 ->get();
 
         $faena->parametro = $parametro;
 
         return ["status"=>"success", "faena"=>(count($faena)?$faena[0]:[])];
+
+    }
+
+    static function getFaenaSupervisor($faena_id) {
+
+        \Log::debug("Faena ".$faena_id);
+        $supervisor =
+            FaenaSupervisorModel::
+                selectRaw("
+                    ge_faena_supervisor.faena_supervisor_id faena_supervisor_id,
+                    ge_faena_supervisor.vigencia vigencia,
+                    au_usuario.usuario_id usuario_id,
+                    pe_persona.nombres nombres,
+                    pe_persona.paterno paterno,
+                    pe_persona.materno materno
+                ")
+                ->leftJoin("carmaint_authorization.au_usuario", "ge_faena_supervisor.supervisor_usuario_id", "au_usuario.usuario_id")
+                ->leftJoin("carmaint_person.pe_persona", "au_usuario.persona_id", "pe_persona.persona_id")
+                ->where("ge_faena_supervisor.faena_id", "=", $faena_id)
+                ->where("ge_faena_supervisor.vigencia", "=", 1)
+                ->orderBy("ge_faena_supervisor.registro_fecha", "asc")
+                ->get();
+
+        $html='';
+
+        \Log::debug($supervisor);
+
+        foreach($supervisor as $s) {
+            $html.='
+                <tr '.(!$s->vigencia?'style="text-decoration:line-through;"':'').'>
+                    <td>#'.$s->faena_supervisor_id.'</td>
+                    <td>'.$s->nombres.'</td>
+                    <td>'.$s->paterno.'</td>
+                    <td>'.$s->materno.'</td>
+                    <td>
+                        <button type="button" class="btn btn-sm btn-danger" onclick="if (confirm(\'Desea desvincular el supervisor seleccionado?\')) unsetFaenaSupervisor(\''.$s->faena_supervisor_id.'\')"><i class="fa fa-trash"></i></button>
+                    </td>
+                </tr>';
+        }
+
+        return ["status"=>"success", "html"=>$html];
 
     }
 
@@ -129,11 +175,11 @@ class FaenaController extends Controller
                     ->get()->first();
             $parametro_label =
                 ($parametro)?'
-                <small class="text text-primary">
+                <span class="text text-primary">
                     Recolección <b>$'.$parametro->recoleccion_valor_medida.'/'.$parametro->recoleccion_unitaria_medida.'</b><br>
                     Comisi&oacute;n <b>$'.$parametro->produccion_valor_medida.'/'.$parametro->produccion_unitaria_medida.'</b><br>
-                <small>':
-                '<small class="text text-warning"><i class="fa fa-warning"></i> Pendientes de configurados.</small>';
+                <span>':
+                '<span class="text text-warning"><i class="fa fa-warning"></i> Pendientes de configurados.</span>';
 
             $faenaObj["data"][] = 
                 [
@@ -222,7 +268,7 @@ class FaenaController extends Controller
                 ->where("faena_id", "=", $faena_id)
                 ->where("faena_turno_id", "=", $turno_id)
                 ->where("vigencia", "=", 1)
-                ->join("agroharvest_person.pe_persona", "pe_persona.persona_id", "ge_temporero.persona_id")
+                ->join("carmaint_person.pe_persona", "pe_persona.persona_id", "ge_temporero.persona_id")
                 ->get();
 
         \Log::debug("Temporeros ".count($temporero));
@@ -344,6 +390,143 @@ class FaenaController extends Controller
         } else {
             return ["status"=>"error", "msg"=>"Se ha producido un error al intentar replicar asistencia anterior."];
         }
+
+    }
+
+    static function searchSupevisor(Request $req) {
+
+        \Log::debug("Turno ".$req->input('faena_id'));
+        \Log::debug("Txt ".$req->input('txt'));
+
+        $txt = strtolower($req->input("txt"));
+
+        $sql = "
+            SELECT
+                p.persona_id persona_id,
+                p.nombres nombres,
+                p.paterno paterno,
+                p.materno materno
+            FROM 
+                carmaint_person.pe_persona p
+            LEFT JOIN
+                carmaint_authorization.au_usuario u
+                ON
+                    p.persona_id = u.persona_id
+            LEFT JOIN
+                carmaint_manager.ge_faena_supervisor s on u.usuario_id = s.supervisor_usuario_id
+            WHERE
+                s.faena_supervisor_id IS NULL AND
+                (p.nombres LIKE '%".$txt."%' OR
+                p.paterno LIKE '%".$txt."%' OR
+                p.materno LIKE '%".$txt."%')";
+
+        $persona = DB::select($sql);
+        \Log::debug($persona);
+        $html='';
+        foreach($persona as $p) {
+
+            $html.='
+                <tr>
+                    <td>'.$p->nombres.'</td>
+                    <td>'.$p->paterno.'</td>
+                    <td>'.$p->materno.'</td>
+                    <td>
+                        <button type="button" class="btn btn-sn btn-success" onclick="addFaenaSupervisor(\''.$p->persona_id.'\');" ><i class="material-icons">add</i></button>
+                    </td>
+                </tr>';
+
+        }
+
+        return ["html"=>$html];
+
+    }
+
+    static function setFaenaSupervisor(Request $req) {
+
+        $faena_id = $req->input("faena_id");
+        $persona_id = $req->input("persona_id");
+
+        \Log::debug('faena id '.$faena_id);
+
+        $usuario = UsuarioModel::where("persona_id", "=", $persona_id)->get()->first();
+
+        \Log::debug("Usuario ".($usuario == null?"NULO":$usuario->usuario_id));
+
+        if ($usuario) {
+
+            $supervisor = new FaenaSupervisorModel();
+            $supervisor->faena_id = $faena_id;
+            $supervisor->supervisor_usuario_id = $usuario->usuario_id;
+            $supervisor->registro_fecha = date("Y-m-d H:i:s");
+            $supervisor->usuario_id = decode($_SESSION["user_session"], env('AGRO_KEY'));
+            $supervisor->vigencia = 1;
+            $supervisor->save();
+
+        } else {
+
+            $nombres = explode(' ', trim(PersonaModel::find($persona_id)->nombres));
+            $paterno = explode(' ', trim(PersonaModel::find($persona_id)->paterno));
+            $alias = $nombres[0]."_".$paterno[0];
+            $usuario = new UsuarioModel();
+            $usuario->persona_id = $persona_id;
+            $usuario->alias = strtolower(trim($alias))."@carmaint.cl";
+            $usuario->contrasena = '12';
+            $usuario->fecha_modificacion = date("Y-m-d H:i:s");
+            $usuario->vigencia = 1;
+            $usuario->save();
+
+            \Log::debug("Nuevo usuario ".$usuario->usuario_id." ".$usuario->usuario_id);
+
+        }
+
+        return ["status"=>"success", "msg"=>""];
+
+    }
+
+    static function unsetFaenaSupervisor($supervisor_id) {
+
+        $supervisor = FaenaSupervisorModel::find($supervisor_id);
+        if ($supervisor->delete()) {
+            return [ "status" => "success" ];
+        } else {
+            return [ "status" => "error", "msg" => "Se ha producido un problema al intentar eliminar el supervisor." ];
+        }
+
+    }
+
+    static function getGastoList($faena_id) {
+
+        $html = '';
+        $turno = FaenaTurnoModel::where('faena_id', '=', $faena_id)->get();
+        $turno_id = [];
+
+        foreach($turno as $t) {
+            $turno_id[] = $t->faena_turno_id;
+        }
+
+        $gasto = 
+            FaenaGastoModel::
+                selectRaw('ge_faena_gasto_tipo.nombre nombre, ge_faena_gasto.valor valor')
+                ->join('carmaint_manager.ge_faena_gasto_tipo', 'ge_faena_gasto_tipo.faena_gasto_tipo_id', 'ge_faena_gasto.faena_gasto_tipo_id')
+                ->whereIn("faena_turno_id", $turno_id)
+                ->get();
+
+        foreach($gasto as $g) {
+            $html.='
+                <tr>
+                    <td>'.$g->nombre.'</tr>
+                    <td>$'.number_format($g->valor, 0, ',', '.').'</tr>
+                </tr>';
+        }
+
+        if (!count($gasto)) {
+            $html='
+                <tr>
+                    <td colspan="2"><span class="text text-warning">Turno sin gastos registrados</span></td>
+                </tr>';
+        }
+
+        return ["status"=>"success", "html"=>$html];
 
     }
 

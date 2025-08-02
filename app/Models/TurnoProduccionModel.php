@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class TurnoProduccionModel extends Model
 {
     use HasFactory;
-    protected $table = 'agroharvest_manager.ge_turno_produccion';
+    protected $table = 'carmaint_manager.ge_turno_produccion';
     protected $primaryKey = 'turno_produccion_id';
 
     const CREATED_AT = 'registro_fecha';

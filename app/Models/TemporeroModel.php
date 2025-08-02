@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class TemporeroModel extends Model
 {
     use HasFactory;
-    protected $table = 'agroharvest_manager.ge_temporero';
+    protected $table = 'carmaint_manager.ge_temporero';
     protected $primaryKey = 'temporero_id';
 
     const CREATED_AT = 'registro_fecha';

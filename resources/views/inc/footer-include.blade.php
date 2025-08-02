@@ -1,17 +1,24 @@
-<script src="{{ asset('assets/js/core/jquery.min.js') }}"></script>
-<script src="{{ asset('assets/js/core/popper.min.js') }}"></script>
-<script src="{{ asset('assets/js/core/bootstrap-material-design.min.js') }}"></script>
-<script src="{{ asset('https://unpkg.com/default-passive-events') }}"></script>
-<script src="{{ asset('assets/js/plugins/perfect-scrollbar.jquery.min.js') }}"></script>
-<!-- Place this tag in your head or just before your close body tag. -->
-<script async defer src="https://buttons.github.io/buttons.js') }}"></script>
-<!--  Google Maps Plugin    -->
-<script src="{{ asset('https://maps.googleapis.com/maps/api/js?key=YOUR_KEY_HERE') }}"></script>
-<!-- Chartist JS -->
-<script src="{{ asset('assets/js/plugins/chartist.min.js') }}"></script>
-<!--  Notifications Plugin    -->
-<script src="{{ asset('assets/js/plugins/bootstrap-notify.js') }}"></script>
-<!-- Control Center for Material Dashboard: parallax effects, scripts for the example pages etc -->
-<script src="{{ asset('assets/js/material-dashboard.js?v=2.1.0') }}"></script>
-<!-- Material Dashboard DEMO methods, don't include it in your project! -->
-<script src="{{ asset('assets/demo/demo.js') }}"></script>
+<div class=" container-fluid ">
+    <nav>
+      <!--<ul>
+        <li>
+          <a href="https://www.sibio.cl">
+            Sibio Ltda
+          </a>
+        </li>
+        <li>
+          <a href="http://presentation.creative-tim.com" target="_blank">
+            Nosotros
+          </a>
+        </li>
+        <li>
+          <a href="http://blog.creative-tim.com">
+            Blog
+          </a>
+        </li>
+      </ul>-->
+    </nav>
+    <div class="copyright" id="copyright">
+      &copy; 2024, <a href="https://www.sibio.cl" target="_blank">Sibio Ltda. </a>.
+    </div>
+  </div>

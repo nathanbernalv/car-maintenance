@@ -10,7 +10,10 @@ use App\Models\Person;
 class UsuarioModel extends Model
 {
     use HasFactory;
-    protected $table = 'agroharvest_authorization.au_usuario';
+    protected $table = 'carmaint_authorization.au_usuario';
     protected $primaryKey = 'usuario_id';
+
+    const CREATED_AT = 'fecha_modificacion';
+    const UPDATED_AT = null;
 
 }

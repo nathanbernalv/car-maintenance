@@ -1,68 +1,3 @@
-<?php
-if (isset($_GET["set"])) {
-  $faena_id = decode($_GET["set"], ENV('APP_KEY'));
-}
-
-
-$dias = [
-  "monday"=>"Lunes",
-  "tuesday"=>"Martes",
-  "wednesday"=>"Miércoles",
-  "thursday"=>"Jueves",
-  "friday"=>"Viernes",
-  "saturday"=>"Sábado",
-  "sunday"=>"Domingo"
-];
-
-
-$sql="
-  SELECT
-    date_format(p.registro_fecha, '%d/%m/%Y') fecha,
-    date_format(p.registro_fecha, '%Y-%m-%d') fecha_ymd,
-    count(*) personas,
-    f.faena_id faena_id,
-    f.nombre faena,
-    truncate(sum(p.produccion_unitaria)/2, 1) bins,
-    sum(p.produccion_unitaria) produccion,
-    sum(p.produccion_kilo) kilo,
-    fp.produccion_valor_medida produccion_valor_medida,
-    fp.recoleccion_valor_medida recoleccion_valor_medida
-  FROM
-    agroharvest_manager.ge_turno_produccion p
-  INNER JOIN
-    agroharvest_manager.ge_faena_turno t
-    ON
-      p.faena_turno_id=t.faena_turno_id
-  LEFT JOIN
-    agroharvest_manager.ge_faena_parametro fp
-    ON
-      t.faena_id = fp.faena_id AND
-      fp.vigencia = 1
-  INNER JOIN
-    agroharvest_manager.ge_faena f
-    ON t.faena_id=f.faena_id
-  WHERE
-    p.nulo_estado = 0
-  GROUP BY
-    date_format(p.registro_fecha, '%d/%m/%Y'),
-    date_format(p.registro_fecha, '%Y-%m-%d'),
-    f.faena_id,
-    f.nombre,
-    fp.produccion_valor_medida,
-    fp.recoleccion_valor_medida";
-
-$produccion = DB::select($sql);
-
-foreach($produccion as $k=>$p) {
-
-  $fecha_txt = date('l', strtotime($p->fecha_ymd));
-  $produccion[$k]->dia = $dias[strtolower($fecha_txt)];
-  $produccion[$k]->precio = $p->recoleccion_valor_medida;
-
-}
-
-?>
-
 <div class="container-fluid">
     <div class="row">
 
@@ -72,13 +7,28 @@ foreach($produccion as $k=>$p) {
           <div class="card-header card-header-tabs card-header-warning">
             <div class="nav-tabs-navigation">
               <div class="nav-tabs-wrapper">
-                <span class="nav-tabs-title">Producci&oacute;n</span>
-                  <select class="form-control" id="faenaId" name="faenaId">
-                    <option value="0">SELECCI&Oacute;N DE FAENA</option>
-                    @foreach(\App\Models\FaenaModel::where('vigencia', '=', 1)->get() as $f)
-                  <option value="{{ encode($f->faena_id, ENV('APP_KEY')) }}">{{$f->nombre}}</option>
-                  @endforeach
-                  </select>
+                <span class="nav-tabs-title">Producci&oacute;n</span><br>
+                <table width="100%">
+                  <tr>
+                    <th width="10%">Faena</th>
+                    <td>
+                      <select class="form-control" id="faenaId" name="faenaId">
+                        <option value="0">TODAS</option>
+                        @foreach(\App\Models\FaenaModel::where('vigencia', '=', 1)->get() as $f)
+                      <option value="{{ encode($f->faena_id, ENV('APP_KEY')) }}">{{$f->nombre}}</option>
+                      @endforeach
+                      </select>
+                    </td>
+                  </tr>
+                  <tr>
+                    <th>Fecha inicio</th>
+                    <td><input class="form-control" type="date" id="inicio" name="inicio" value="{{date('Y-m-d')}}"></td>
+                  </tr>
+                  <tr>
+                    <th>Fecha t&eacute;rmino</th>
+                    <td><input class="form-control" type="date" id="termino" name="termino" value="{{date('Y-m-d')}}"></td>
+                  </tr>
+                </table>
               </div>
             </div>
           </div>
@@ -88,33 +38,29 @@ foreach($produccion as $k=>$p) {
                 <table class="table">
                   <tbody>
                     <tr>
+                      <th>#</th>
                       <th>Fecha</th>
                       <th>Personas</th>
                       <th>Faena</th>
                       <th>Cant. Bins</th>
-                      <th>Cant. Tarros</th>
+                      <th>Cant. Unidades</th>
                       <th>Producci&oacute;n</th>
                       <th>Kilos</th>
                       <th>Transporte</th>
                       <th>Fichero</th>
                       <th>Saldo</th>
                     </tr>
-                    @foreach($produccion as $p)
-                    <tr>
-                      <td>{{$p->dia}} {{$p->fecha}}</th>
-                      <td>{{number_format($p->personas, 0, ',', '.')}}</th>
-                      <td>{{$p->faena}}</th>
-                      <td>{{number_format($p->bins, 0, ',', '.')}}</th>
-                      <td>{{number_format($p->produccion, 0, ',', '.')}}</th>
-                      <td>
-                        <small>Precio:${{$p->precio}}</small><br>
-                        ${{number_format($p->precio*$p->produccion, 0, ',', '.')}}
-                      </th>
-                      <td>{{number_format($p->kilo, 0, ',', '.')}}</th>
-                        <td>-</th>
-                      <th>-</th>
-                      <th>-</th>
-                    </tr>
+                    @foreach($form["produccion"] as $p)
+                      <tr>
+                        <td>#{{$p->faena_turno_id}}</th>
+                        <td>{{$p->fecha}}</th>
+                        <td>{{count($p->persona)}}</th>
+                        <td>{{$p->faena->nombre}}<br><small>{{$p->faena->produccion}}</small></th>
+                        <td>0</th>
+                        <td>{{$p->produccion_unitaria}}</th>
+                        <td><b>${{number_format($p->recoleccion_produccion, 0, ',', '.')}}</b></th>
+                        <td>{{$p->produccion_kilos}}</th>
+                      </tr>
                     @endforeach
                   </tbody>
                 </table>

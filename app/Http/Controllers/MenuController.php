@@ -9,20 +9,25 @@ use Illuminate\View\View;
 class MenuController extends Controller
 {
     
-    static function sendForm($module) {
+    static function sendForm($module, Request $req) {
 
-        \Log::debug(AuthenticationController::sessionUser());
-        if (!AuthenticationController::sessionUser()) {
-            \Log::debug('Redirect');
+        if (!$usuario = AuthenticationController::sessionUser()) {
             return redirect('/login');
         }
     
-        $usuario = UsuarioModel::find(decode($_SESSION["user_session"], env('AGRO_KEY')));
+        \Log::debug($usuario);
+        //$usuario = UsuarioModel::find(decode($_SESSION["user_session"], env('AGRO_KEY')));
         $persona = PersonaModel::find($usuario->persona_id);
 
-        $form = null;
-        if ($module == 'faena') {
-            $form = FormController::getFaenaForm();
+        $removeSession = RecepcionController::removeSessionRecepcion();
+        \Log::debug($removeSession);
+        
+        if ($module == 'car-reception') {
+            $form = FormController::getRecepcionForm($req);
+        } else if ($module == 'work') {
+            $form = FormController::getWorkForm($req);
+        } else if ($module == 'main') {
+            $form = FormController::getDashboard();
         } else if ($module == 'mandante') {
             $form = FormController::getMandanteForm();
         } else if ($module == 'temporero') {
@@ -31,9 +36,19 @@ class MenuController extends Controller
             $form = FormController::getProduccionForm();
         } else if ($module == 'asistencia') {
             $form = FormController::getAsistenciaForm();
+        } else if ($module == 'usuario') {
+            $form = FormController::getUsuarioForm();
+        } else if ($module == 'admin') {
+            $form = FormController::getAdminForm($req);
+        } else if ($module == 'item-new') {
+            $form = FormController::getItemEditForm($req);
+//        } else if ($module == 'budget-edit') {
+//            $form = FormController::getPresupuestoEditForm($req);
+        } else if ($module == 'car-reception-checklist') {
+            $form = FormController::getRecepcionChecklist();
         }
 
-        return view($module)->with(['selection' => $module, 'persona'=>$persona, 'form'=>$form]);
+        return view($module)->with([ 'selection' => $module, 'persona'=>$persona, 'form'=>$form, 'usuario'=>$usuario ]);
 
     }
 }
